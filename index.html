@@ -2,43 +2,345 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SpinUp</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GoUp</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            background: #0B0E14;
+            background: radial-gradient(circle at top, #1b2240 0%, #090c13 65%);
             color: #E6EDF3;
-            font-family: Arial, sans-serif;
-            text-align: center;
-            padding: 40px 20px;
-            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            padding: 14px;
+            -webkit-tap-highlight-color: transparent;
         }
-        h1 { color: #00E5FF; }
-        button {
-            background: #00E5FF;
-            color: #0B0E14;
-            border: none;
-            padding: 16px 32px;
-            border-radius: 14px;
-            font-size: 18px;
-            font-weight: bold;
-            margin-top: 20px;
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .logo { font-size: 22px; font-weight: 900; color: #00E5FF; text-shadow: 0 0 16px rgba(0,229,255,.7); }
+        .balance {
+            background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12);
+            padding: 7px 16px; border-radius: 22px; font-weight: 800; font-size: 15px;
         }
+        .balance span { color: #FFD700; }
+
+        .bet-slider-wrap { margin-bottom: 14px; text-align: center; }
+        .bet-label { font-size: 12px; color: #8a94a6; margin-bottom: 6px; letter-spacing: 1px; text-transform: uppercase; }
+        input[type="range"] { width: 100%; accent-color: #00E5FF; height: 6px; }
+        .bet-value { font-size: 17px; font-weight: 800; color: #00E5FF; margin-top: 6px; }
+
+        .upgrade-panel { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+        .item-card {
+            flex: 1; background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.02));
+            border: 1px solid rgba(255,255,255,.12); border-radius: 18px; padding: 14px 6px;
+            text-align: center; box-shadow: 0 10px 28px rgba(0,0,0,.5);
+        }
+        .gift-img {
+            width: 72px; height: 72px; margin: 0 auto 6px; display: block; object-fit: contain;
+            image-rendering: -webkit-optimize-contrast;
+            filter: contrast(1.06) saturate(1.1) drop-shadow(0 6px 12px rgba(0,0,0,.5));
+        }
+        .item-name { font-size: 13px; font-weight: 800; color: #fff; }
+        .item-price { font-size: 12px; color: #00E5FF; margin-top: 4px; }
+
+        .circle-wrap { position: relative; width: 150px; height: 150px; flex-shrink: 0; }
+        .circle-ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+        .circle-bg { fill: none; stroke: rgba(255,255,255,.08); stroke-width: 10; }
+        .circle-progress {
+            fill: none; stroke: #39FF14; stroke-width: 10; stroke-linecap: round;
+            stroke-dasharray: 314; stroke-dashoffset: 157; transition: stroke-dashoffset .4s;
+            filter: drop-shadow(0 0 8px #39FF14);
+        }
+        .arrow-wrap { position: absolute; inset: 0; display: flex; justify-content: center; z-index: 5; pointer-events: none; }
+        .arrow {
+            width: 0; height: 0; margin-top: 4px;
+            border-left: 9px solid transparent; border-right: 9px solid transparent;
+            border-bottom: 22px solid #fff;
+            filter: drop-shadow(0 0 10px #00E5FF) drop-shadow(0 0 4px #fff);
+            transform-origin: 9px 71px;
+        }
+        .circle-center {
+            position: absolute; inset: 0; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 4; text-align: center; padding: 0 8px;
+        }
+        .chance { font-size: 22px; font-weight: 900; color: #fff; text-shadow: 0 0 10px rgba(0,229,255,.5); }
+        .chance-label { font-size: 10px; color: #8a94a6; text-transform: uppercase; letter-spacing: 1px; }
+        .result-text {
+            position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+            padding: 8px; font-size: 14px; font-weight: 900; text-align: center; z-index: 6;
+        }
+        .result-text.win { color: #39FF14; text-shadow: 0 0 10px #39FF14; }
+        .result-text.lose { color: #FF3D81; text-shadow: 0 0 10px #FF3D81; }
+
+        .upgrade-btn {
+            width: 100%; padding: 17px; border-radius: 18px; border: none;
+            background: linear-gradient(90deg, #00E5FF, #0077FF); color: #0b0e14;
+            font-size: 18px; font-weight: 900; cursor: pointer;
+            box-shadow: 0 0 28px rgba(0,229,255,.55); transition: transform .1s; margin-top: 8px;
+        }
+        .upgrade-btn:active { transform: scale(.97); }
+        .upgrade-btn:disabled { opacity: .6; }
+
+        .section-title {
+            font-size: 13px; text-transform: uppercase; color: #8a94a6;
+            margin: 20px 0 8px; letter-spacing: 1px;
+        }
+        .items-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .grid-item {
+            background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09);
+            border-radius: 14px; padding: 12px 6px; text-align: center; cursor: pointer;
+            transition: .2s; display: flex; flex-direction: column; align-items: center;
+        }
+        .grid-item.selected { border-color: #00E5FF; box-shadow: 0 0 14px rgba(0,229,255,.5); }
+        .grid-gift-img {
+            width: 64px; height: 64px; object-fit: contain;
+            image-rendering: -webkit-optimize-contrast;
+            filter: contrast(1.06) saturate(1.1) drop-shadow(0 4px 8px rgba(0,0,0,.5));
+        }
+        .grid-name { font-size: 12px; margin-top: 4px; color: #ccc; }
+        .grid-price { font-size: 11px; color: #00E5FF; }
+
+        .sell-btn {
+            margin-top: 6px; padding: 4px 10px; font-size: 10px; border-radius: 8px;
+            border: none; background: #FF3D81; color: #fff; font-weight: 700; cursor: pointer;
+        }
+
+        .toast {
+            position: fixed; bottom: 20px; left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1a1f35; border: 1px solid #00E5FF;
+            padding: 10px 20px; border-radius: 12px; font-weight: 700;
+            transition: .3s; z-index: 100;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
     </style>
 </head>
 <body>
-    <h1>🚀 SpinUp</h1>
-    <p id="hello">Привет!</p>
-    <button onclick="alert('Работает!')">Нажми меня</button>
 
-    <script>
-        const tg = window.Telegram.WebApp;
-        tg.expand();
-        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-            document.getElementById("hello").innerText =
-                "Привет, " + tg.initDataUnsafe.user.first_name + "!";
+<div class="top-bar">
+    <div class="logo">🚀 GoUp</div>
+    <div class="balance">⭐ <span id="balance">1000</span></div>
+</div>
+
+<div class="bet-slider-wrap">
+    <div class="bet-label">Ставка</div>
+    <input type="range" id="bet-slider" min="1" max="1000" value="1">
+    <div class="bet-value" id="bet-value">1 ⭐</div>
+</div>
+
+<div class="upgrade-panel">
+    <div class="item-card">
+        <div id="bet-emoji"></div>
+        <div class="item-name" id="bet-name">Ставка</div>
+        <div class="item-price" id="bet-price">1 ⭐</div>
+    </div>
+
+    <div class="circle-wrap">
+        <svg class="circle-ring" viewBox="0 0 120 120">
+            <circle class="circle-bg" cx="60" cy="60" r="50"></circle>
+            <circle class="circle-progress" id="progress" cx="60" cy="60" r="50"></circle>
+        </svg>
+        <div class="arrow-wrap">
+            <div class="arrow" id="arrow"></div>
+        </div>
+        <div class="circle-center" id="circle-center">
+            <div class="chance" id="chance">0.00%</div>
+            <div class="chance-label">шанс</div>
+        </div>
+        <div class="result-text" id="result-text"></div>
+    </div>
+
+    <div class="item-card">
+        <div id="target-emoji"></div>
+        <div class="item-name" id="target-name">Сердце</div>
+        <div class="item-price" id="target-price">15 ⭐</div>
+    </div>
+</div>
+
+<button class="upgrade-btn" id="upgrade-btn">🔥 Улучшить</button>
+
+<div class="section-title">Выберите подарок</div>
+<div class="items-grid" id="target-items"></div>
+
+<div class="section-title">Инвентарь</div>
+<div class="items-grid" id="inventory"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram.WebApp;
+tg.expand();
+
+// Подарки: картинки берём по ссылкам из твоего репозитория (папка gifts)
+const BASE = 'https://rashodnikk04-lab.github.io/GoGoUp/gifts/';
+
+const gifts = [
+    { id: 'heart', img: BASE + 'heart.png', name: 'Сердце', price: 15 },
+    { id: 'rose', img: BASE + 'rose.png', name: 'Роза', price: 25 },
+    { id: 'cake', img: BASE + 'cake.png', name: 'Торт', price: 50 },
+    { id: 'diamond', img: BASE + 'diamond.png', name: 'Алмаз', price: 100 },
+];
+
+let balance = 1000;
+let inventory = [];
+let bet = 1;
+let targetGift = gifts[0];
+let spinning = false;
+
+const arrow = document.getElementById('arrow');
+const slider = document.getElementById('bet-slider');
+const resultText = document.getElementById('result-text');
+const circleCenter = document.getElementById('circle-center');
+
+function maxBet() { return Math.min(balance, targetGift.price); }
+
+function calcChance() {
+    const raw = (bet / targetGift.price) * 100;
+    return Math.max(0.5, Math.min(95, raw * 0.92 - Math.random() * 0.15));
+}
+
+function updateChance() {
+    const chance = calcChance();
+    document.getElementById('chance').innerText = chance.toFixed(2) + '%';
+    const ring = document.getElementById('progress');
+    const circ = 314;
+    ring.style.strokeDashoffset = circ - (chance / 100) * circ;
+}
+
+function updateUI() {
+    document.getElementById('balance').innerText = balance;
+    document.getElementById('bet-value').innerText = bet + ' ⭐';
+    document.getElementById('bet-price').innerText = bet + ' ⭐';
+    document.getElementById('target-emoji').innerHTML = `<img src="${targetGift.img}" class="gift-img" alt="${targetGift.name}">`;
+    document.getElementById('target-name').innerText = targetGift.name;
+    document.getElementById('target-price').innerText = targetGift.price + ' ⭐';
+
+    slider.max = maxBet();
+    if (bet > maxBet()) bet = maxBet();
+    slider.value = bet;
+    document.getElementById('bet-value').innerText = bet + ' ⭐';
+    document.getElementById('bet-price').innerText = bet + ' ⭐';
+
+    updateChance();
+}
+
+function renderTargets() {
+    const container = document.getElementById('target-items');
+    container.innerHTML = '';
+    gifts.forEach(g => {
+        const div = document.createElement('div');
+        div.className = 'grid-item' + (g.id === targetGift.id ? ' selected' : '');
+        div.innerHTML = `
+            <img src="${g.img}" class="grid-gift-img" alt="${g.name}">
+            <div class="grid-name">${g.name}</div>
+            <div class="grid-price">${g.price} ⭐</div>
+        `;
+        div.onclick = () => {
+            if (spinning) return;
+            targetGift = g;
+            bet = Math.min(bet, maxBet());
+            renderTargets();
+            updateUI();
+        };
+        container.appendChild(div);
+    });
+}
+
+function renderInventory() {
+    const container = document.getElementById('inventory');
+    container.innerHTML = '';
+    if (inventory.length === 0) {
+        container.innerHTML = '<div style="grid-column:1/-1;color:#555;font-size:12px;">Пока пусто — выигрывай подарки</div>';
+        return;
+    }
+    inventory.forEach((g, index) => {
+        const div = document.createElement('div');
+        div.className = 'grid-item';
+        div.innerHTML = `
+            <img src="${g.img}" class="grid-gift-img" alt="${g.name}">
+            <div class="grid-name">${g.name}</div>
+            <div class="grid-price">${g.price} ⭐</div>
+            <button class="sell-btn">Продать</button>
+        `;
+        div.querySelector('.sell-btn').onclick = () => {
+            if (spinning) return;
+            balance += g.price;
+            inventory.splice(index, 1);
+            renderInventory();
+            updateUI();
+            showToast('💰 Продано за ' + g.price + ' ⭐');
+        };
+        container.appendChild(div);
+    });
+}
+
+slider.oninput = () => {
+    if (spinning) return;
+    bet = parseInt(slider.value);
+    updateUI();
+};
+
+document.getElementById('upgrade-btn').onclick = () => {
+    if (spinning) return;
+    if (balance < bet) {
+        showToast('Недостаточно звёзд ❌');
+        return;
+    }
+
+    spinning = true;
+    document.getElementById('upgrade-btn').disabled = true;
+
+    balance -= bet;
+    document.getElementById('balance').innerText = balance;
+
+    const chance = calcChance();
+    const winAngle = (chance / 100) * 360;
+
+    const randomAngle = Math.random() * 360;
+    const totalSpin = 360 * 5 + randomAngle;
+    arrow.style.transition = 'transform 2.6s cubic-bezier(.17,.67,.2,1)';
+    arrow.style.transform = `rotate(${totalSpin}deg)`;
+
+    const finalAngle = randomAngle % 360;
+    const success = finalAngle <= winAngle;
+
+    setTimeout(() => {
+        arrow.style.transition = 'none';
+        arrow.style.transform = 'rotate(0deg)';
+
+        circleCenter.style.display = 'none';
+        resultText.style.display = 'flex';
+        if (success) {
+            resultText.className = 'result-text win';
+            resultText.innerText = '🎉 Подарок улучшен!';
+            inventory.push({ ...targetGift });
+        } else {
+            resultText.className = 'result-text lose';
+            resultText.innerText = '😔 Увы, попробуем ещё?';
         }
-    </script>
+
+        updateUI();
+        renderInventory();
+
+        setTimeout(() => {
+            resultText.style.display = 'none';
+            circleCenter.style.display = 'flex';
+            spinning = false;
+            document.getElementById('upgrade-btn').disabled = false;
+        }, 1800);
+
+    }, 2700);
+};
+
+function showToast(text) {
+    const t = document.getElementById('toast');
+    t.innerText = text;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+renderTargets();
+renderInventory();
+updateUI();
+</script>
 </body>
 </html>
