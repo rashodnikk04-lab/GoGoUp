@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpinUp</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            background: #0B0E14;
+            color: #E6EDF3;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 40px 20px;
+            margin: 0;
+        }
+        h1 { color: #00E5FF; }
+        button {
+            background: #00E5FF;
+            color: #0B0E14;
+            border: none;
+            padding: 16px 32px;
+            border-radius: 14px;
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🚀 SpinUp</h1>
+    <p id="hello">Привет!</p>
+    <button onclick="alert('Работает!')">Нажми меня</button>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            document.getElementById("hello").innerText =
+                "Привет, " + tg.initDataUnsafe.user.first_name + "!";
+        }
+    </script>
+</body>
+</html>
